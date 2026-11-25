@@ -1,0 +1,2 @@
+ALTER TABLE "apex"."floor_plans" ADD CONSTRAINT "floor_plans_asset_id_media_assets_id_fk" FOREIGN KEY ("asset_id") REFERENCES "apex"."media_assets"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "apex"."project_media" ADD CONSTRAINT "project_media_asset_id_media_assets_id_fk" FOREIGN KEY ("asset_id") REFERENCES "apex"."media_assets"("id") ON DELETE no action ON UPDATE no action;

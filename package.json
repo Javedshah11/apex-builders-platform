@@ -1,0 +1,39 @@
+{
+  "name": "apex-builders-platform",
+  "version": "0.1.0",
+  "private": true,
+  "packageManager": "pnpm@11.22.0",
+  "engines": {
+    "node": ">=24 <25",
+    "pnpm": ">=11 <12"
+  },
+  "scripts": {
+    "setup": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/setup.ps1",
+    "dev": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/start.ps1",
+    "dev:web": "pnpm --filter web dev",
+    "dev:api": "pnpm --filter api start:dev",
+    "build": "pnpm -r --workspace-concurrency=1 run build",
+    "lint": "pnpm -r --workspace-concurrency=1 run lint",
+    "typecheck": "pnpm -r --workspace-concurrency=1 run typecheck",
+    "test": "pnpm --filter api test && pnpm --filter api test:e2e && node --test scripts/workflow.test.mjs",
+    "test:integration": "pnpm --filter api test:integration",
+    "test:browser": "pnpm --filter web test:browser",
+    "check": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/check.ps1",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "infra:up": "docker compose -f infra/compose.yml up -d --wait postgres redis",
+    "infra:down": "docker compose -f infra/compose.yml stop postgres redis",
+    "db:migrate": "pnpm --filter api db:migrate",
+    "db:status": "node scripts/environment.mjs --migrations",
+    "audit:deps": "pnpm audit",
+    "db:seed": "node scripts/seed.mjs",
+    "test:phase2": "node --test scripts/phase2.test.mjs",
+    "auth:bootstrap": "node scripts/auth-bootstrap.mjs",
+    "test:admin": "node --test scripts/admin.test.mjs",
+    "test:property": "node --test scripts/property.test.mjs",
+    "test:crm": "node --test scripts/crm-time.test.mjs scripts/crm.test.mjs"
+  },
+  "devDependencies": {
+    "prettier": "3.10.1"
+  }
+}

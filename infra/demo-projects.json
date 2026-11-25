@@ -1,0 +1,222 @@
+[
+  {
+    "slug": "apex-grand-mall",
+    "name": "Apex Grand Mall",
+    "category": "Commercial",
+    "type": "Retail & lifestyle",
+    "district": "The Central District · fictional location",
+    "tagline": "A new centre of connection.",
+    "description": "An imagined destination where shopping, dining and everyday discovery come together. A generous central atrium, open promenades and thoughtfully connected social spaces create a retail experience with room to pause. This fictional concept explores how a commercial development can become part of a neighbourhood’s daily life.",
+    "image": {
+      "src": "/images/mall.jpg",
+      "alt": "Multi-level shopping atrium with curved balconies and a turquoise ceiling installation",
+      "caption": "Retail destination · architectural reference"
+    },
+    "gallery": [
+      {
+        "src": "/images/mall.jpg",
+        "alt": "Multi-level shopping atrium with curved balconies and a turquoise ceiling installation",
+        "caption": "Retail destination · architectural reference"
+      },
+      {
+        "src": "/images/architecture.jpg",
+        "alt": "Symmetrical glass office facades rising into an overcast sky",
+        "caption": "Form and proportion · architectural reference"
+      },
+      {
+        "src": "/images/interior.jpg",
+        "alt": "Warm contemporary living space with considered furnishings",
+        "caption": "Material and light · interior reference"
+      }
+    ],
+    "facts": [
+      {
+        "label": "Retail spaces",
+        "value": "120"
+      },
+      {
+        "label": "Concept area",
+        "value": "450,000 sq ft"
+      },
+      {
+        "label": "Levels",
+        "value": "05"
+      }
+    ],
+    "amenities": [
+      "Central social atrium",
+      "Dining terrace",
+      "Family leisure spaces",
+      "Accessible circulation",
+      "Dedicated parking",
+      "Flexible retail formats"
+    ],
+    "progress": 35,
+    "phase": "Structural framework"
+  },
+  {
+    "slug": "apex-heights-residences",
+    "name": "Apex Heights Residences",
+    "category": "Residential",
+    "type": "Contemporary apartments",
+    "district": "The Garden Quarter · fictional location",
+    "tagline": "Life, with a different perspective.",
+    "description": "A fictional collection of residences shaped around light, openness and a sense of belonging. Private homes meet shared gardens, elevated lounges and quieter places to gather. The concept balances the energy of urban living with the restorative qualities of a well-considered home.",
+    "image": {
+      "src": "/images/residences.jpg",
+      "alt": "Light-filled contemporary residential interior with natural materials",
+      "caption": "Residential interior · design reference"
+    },
+    "gallery": [
+      {
+        "src": "/images/residences.jpg",
+        "alt": "Light-filled contemporary residential interior with natural materials",
+        "caption": "Residential interior · design reference"
+      },
+      {
+        "src": "/images/business.jpg",
+        "alt": "Glass office towers viewed from below against a blue sky",
+        "caption": "Commercial skyline · architectural reference"
+      },
+      {
+        "src": "/images/interior.jpg",
+        "alt": "Warm contemporary living space with considered furnishings",
+        "caption": "Material and light · interior reference"
+      }
+    ],
+    "facts": [
+      {
+        "label": "Concept homes",
+        "value": "180"
+      },
+      {
+        "label": "Residential towers",
+        "value": "02"
+      },
+      {
+        "label": "Home layouts",
+        "value": "1–4 bedrooms"
+      }
+    ],
+    "amenities": [
+      "Residents’ lounge",
+      "Landscaped gardens",
+      "Fitness studio",
+      "Children’s play area",
+      "Private balconies",
+      "Step-free access"
+    ],
+    "progress": 60,
+    "phase": "Facade & building services"
+  },
+  {
+    "slug": "apex-signature-villas",
+    "name": "Apex Signature Villas",
+    "category": "Residential",
+    "type": "Private garden homes",
+    "district": "The Green Enclave · fictional location",
+    "tagline": "An extraordinary sense of home.",
+    "description": "An imagined neighbourhood of private villas with an intimate connection to the outdoors. Generous glazing, tactile materials and landscaped courtyards bring a slower rhythm to everyday living. Each concept home is designed around the simple luxury of space, privacy and natural light.",
+    "image": {
+      "src": "/images/villa.jpg",
+      "alt": "Contemporary white home framed by trees and a landscaped garden",
+      "caption": "Residential exterior · architectural reference"
+    },
+    "gallery": [
+      {
+        "src": "/images/villa.jpg",
+        "alt": "Contemporary white home framed by trees and a landscaped garden",
+        "caption": "Residential exterior · architectural reference"
+      },
+      {
+        "src": "/images/interior.jpg",
+        "alt": "Warm contemporary living space with considered furnishings",
+        "caption": "Material and light · interior reference"
+      },
+      {
+        "src": "/images/residences.jpg",
+        "alt": "Light-filled contemporary residential interior with natural materials",
+        "caption": "Residential interior · design reference"
+      }
+    ],
+    "facts": [
+      {
+        "label": "Concept villas",
+        "value": "48"
+      },
+      {
+        "label": "Home layouts",
+        "value": "4–5 bedrooms"
+      },
+      {
+        "label": "Setting",
+        "value": "Garden community"
+      }
+    ],
+    "amenities": [
+      "Private gardens",
+      "Courtyard living",
+      "Neighbourhood walking trails",
+      "Community pavilion",
+      "Covered parking",
+      "Flexible family spaces"
+    ],
+    "progress": 20,
+    "phase": "Groundworks & foundations"
+  },
+  {
+    "slug": "apex-business-centre",
+    "name": "Apex Business Centre",
+    "category": "Commercial",
+    "type": "Workspaces & enterprise",
+    "district": "The Business Avenue · fictional location",
+    "tagline": "A considered place to move forward.",
+    "description": "A fictional commercial address for the next generation of businesses. Adaptable workspaces, an inviting arrival experience and shared meeting facilities support different ways of working. The concept places practical performance and an enduring architectural identity on equal footing.",
+    "image": {
+      "src": "/images/business.jpg",
+      "alt": "Glass office towers viewed from below against a blue sky",
+      "caption": "Commercial skyline · architectural reference"
+    },
+    "gallery": [
+      {
+        "src": "/images/business.jpg",
+        "alt": "Glass office towers viewed from below against a blue sky",
+        "caption": "Commercial skyline · architectural reference"
+      },
+      {
+        "src": "/images/architecture.jpg",
+        "alt": "Symmetrical glass office facades rising into an overcast sky",
+        "caption": "Form and proportion · architectural reference"
+      },
+      {
+        "src": "/images/interior.jpg",
+        "alt": "Warm contemporary living space with considered furnishings",
+        "caption": "Material and light · interior reference"
+      }
+    ],
+    "facts": [
+      {
+        "label": "Concept workspaces",
+        "value": "80"
+      },
+      {
+        "label": "Office levels",
+        "value": "12"
+      },
+      {
+        "label": "Layout",
+        "value": "Flexible floorplates"
+      }
+    ],
+    "amenities": [
+      "Flexible office suites",
+      "Shared meeting rooms",
+      "Business lounge",
+      "Ground-floor café concept",
+      "High-speed connectivity provision",
+      "Dedicated parking"
+    ],
+    "progress": 45,
+    "phase": "Superstructure"
+  }
+]

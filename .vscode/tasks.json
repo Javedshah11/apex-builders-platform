@@ -1,0 +1,52 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "APEX: Setup",
+      "type": "shell",
+      "command": "pnpm run setup",
+      "problemMatcher": []
+    },
+    {
+      "label": "APEX: Develop",
+      "type": "shell",
+      "command": "pnpm dev",
+      "isBackground": true,
+      "problemMatcher": [],
+      "presentation": { "panel": "dedicated", "reveal": "always" }
+    },
+    {
+      "label": "APEX: Check environment",
+      "type": "shell",
+      "command": "pnpm check",
+      "problemMatcher": []
+    },
+    {
+      "label": "APEX: Build",
+      "type": "shell",
+      "command": "pnpm build",
+      "group": { "kind": "build", "isDefault": true },
+      "problemMatcher": []
+    },
+    {
+      "label": "APEX: Typecheck",
+      "type": "shell",
+      "command": "pnpm typecheck",
+      "problemMatcher": "$tsc"
+    },
+    {
+      "label": "APEX: Tests",
+      "type": "shell",
+      "command": "pnpm test",
+      "group": "test",
+      "problemMatcher": []
+    },
+    {
+      "label": "APEX: Infrastructure",
+      "type": "shell",
+      "command": "pnpm infra:up",
+      "problemMatcher": []
+    }
+  ],
+  "options": { "cwd": "${workspaceFolder}" }
+}
