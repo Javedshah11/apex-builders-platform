@@ -1,6 +1,10 @@
 packages:
   - 'apps/*'
   - 'packages/*'
+overrides:
+  'undici@6': 6.29.1
+  'tmp@<0.2.7': 0.2.7
+  '@esbuild-kit/core-utils>esbuild': 0.25.12
 allowBuilds:
   '@scarf/scarf': false
   esbuild: true

@@ -124,13 +124,27 @@ export class MediaMetaDto {
   @IsString() @Length(2, 250) @Matches(/\S/) alt!: string;
   @IsString() @MaxLength(500) caption!: string;
   @IsString() @Length(3, 500) license!: string;
-  @IsIn(['gallery', 'construction', 'floor-plan', 'brochure']) kind!: string;
+  @IsIn([
+    'gallery',
+    'construction',
+    'floor-plan',
+    'brochure',
+    'model',
+    'panorama',
+  ])
+  kind!: string;
   @IsBoolean() visible!: boolean;
   @IsInt() @Min(0) @Max(10000) position!: number;
 }
 export class UploadDto extends MediaMetaDto {
   @IsString() @Length(1, 150) filename!: string;
-  @IsIn(['image/jpeg', 'image/png', 'image/webp', 'application/pdf'])
+  @IsIn([
+    'image/jpeg',
+    'image/png',
+    'image/webp',
+    'application/pdf',
+    'model/gltf-binary',
+  ])
   mime!: string;
   @IsString() @MaxLength(8400000) data!: string;
 }

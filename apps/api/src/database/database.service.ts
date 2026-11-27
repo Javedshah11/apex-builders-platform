@@ -24,6 +24,17 @@ export class DatabaseService implements OnApplicationShutdown {
       statement_timeout: 2_000,
       query_timeout: 2_500,
       application_name: 'apex-api',
+      ...(config.get('NODE_ENV') === 'production'
+        ? {
+            ssl: {
+              rejectUnauthorized: true,
+              ca: Buffer.from(
+                config.getOrThrow<string>('DATABASE_CA_BASE64'),
+                'base64',
+              ).toString(),
+            },
+          }
+        : {}),
     });
     this.pool.on('error', () =>
       this.logger.warn('An idle PostgreSQL connection failed'),

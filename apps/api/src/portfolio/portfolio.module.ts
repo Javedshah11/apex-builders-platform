@@ -9,13 +9,11 @@ import {
   Inject,
   NotFoundException,
   BadRequestException,
-  UseGuards,
   Injectable,
   ConflictException,
   HttpException,
   ServiceUnavailableException,
 } from '@nestjs/common';
-import { ThrottlerModule, ThrottlerGuard, Throttle } from '@nestjs/throttler';
 import {
   IsString,
   IsEmail,
@@ -280,8 +278,6 @@ export class ProjectsController {
   }
 }
 @Controller()
-@UseGuards(ThrottlerGuard)
-@Throttle({ default: { limit: 30, ttl: 60000 } })
 export class SubmissionsController {
   constructor(
     @Inject(PortfolioService) private readonly service: PortfolioService,
@@ -294,10 +290,7 @@ export class SubmissionsController {
   }
 }
 @Module({
-  imports: [
-    DatabaseModule,
-    ThrottlerModule.forRoot([{ ttl: 60000, limit: 30 }]),
-  ],
+  imports: [DatabaseModule],
   controllers: [ProjectsController, SubmissionsController],
   providers: [PortfolioService],
 })

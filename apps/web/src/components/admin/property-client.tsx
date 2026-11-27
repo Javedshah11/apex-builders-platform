@@ -1,6 +1,7 @@
 'use client';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
+import { VisualAdmin } from './visual-admin';
 import { useRouter } from 'next/navigation';
 
 type Entity = { id: string; [key: string]: unknown };
@@ -17,7 +18,8 @@ export type Field = {
     | 'date'
     | 'datetime-local'
     | 'email'
-    | 'tel';
+    | 'tel'
+    | 'password';
   options?: { value: string; label: string }[];
   nullable?: boolean;
   optional?: boolean;
@@ -29,7 +31,7 @@ const options = (values: string[]) =>
   values.map((value) => ({ value, label: value.replaceAll('_', ' ') }));
 const categories = ['Residential', 'Commercial', 'Mixed-use', 'Construction'];
 const states = ['Demo', 'Available', 'Reserved', 'Sold', 'Withdrawn'];
-async function api<
+export async function api<
   T = { items: Entity[]; total: number; id: string; csrfToken: string },
 >(path: string, method = 'GET', body?: unknown): Promise<T> {
   let csrf: string | undefined;
@@ -171,7 +173,8 @@ export function RecordForm({
                       ? 'date'
                       : field.type === 'datetime-local' ||
                           field.type === 'email' ||
-                          field.type === 'tel'
+                          field.type === 'tel' ||
+                          field.type === 'password'
                         ? field.type
                         : 'text'
                 }
@@ -899,7 +902,14 @@ function Media({
       key: 'kind',
       label: 'Media purpose',
       type: 'select',
-      options: options(['gallery', 'construction', 'floor-plan', 'brochure']),
+      options: options([
+        'gallery',
+        'construction',
+        'floor-plan',
+        'brochure',
+        'model',
+        'panorama',
+      ]),
     },
     {
       key: 'position',
@@ -920,14 +930,17 @@ function Media({
         <h2>Upload media</h2>
         <p>
           JPEG, PNG or WebP up to 6 MiB / 20 MP. Images are optimized and
-          metadata is stripped. PDFs download as attachments. Private files
-          require staff access. Video uploads are not supported.
+          metadata is stripped. GLB models must be static and self-contained,
+          without textures/extensions. Genuine panorama images must be 2:1
+          equirectangular projections (512–4096px wide). PDFs download as
+          attachments. Private files require staff access. Video uploads are not
+          supported.
         </p>
         <label className="property-file">
           Choose file
           <input
             type="file"
-            accept="image/jpeg,image/png,image/webp,application/pdf"
+            accept="image/jpeg,image/png,image/webp,application/pdf,.glb,model/gltf-binary"
             onChange={(e) => setFile(e.target.files?.[0] ?? null)}
           />
         </label>
@@ -956,7 +969,9 @@ function Media({
               caption: '',
               ...value,
               filename: file.name,
-              mime: file.type,
+              mime: file.name.toLowerCase().endsWith('.glb')
+                ? 'model/gltf-binary'
+                : file.type,
               data,
             });
             await onChanged();
@@ -1123,6 +1138,7 @@ export function ProjectWorkspace({
           'Amenities',
           'Progress',
           'Access',
+          'Visualization',
         ].map((name) => (
           <button
             key={name}
@@ -1136,6 +1152,14 @@ export function ProjectWorkspace({
           </button>
         ))}
       </nav>
+      {tab === 'Visualization' && (
+        <VisualAdmin
+          projectId={id}
+          buildings={bundle.buildings}
+          plans={bundle.plans}
+          media={bundle.media}
+        />
+      )}
       {tab === 'Overview' && (
         <>
           <section className="admin-panel">

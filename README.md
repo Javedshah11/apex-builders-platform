@@ -133,3 +133,22 @@ start as drafts. Sales Agents use `/admin/inventory` for approved read-only stoc
 Run `pnpm test:property` against the local API for the full property/security lifecycle.
 See [property management](docs/PHASE_3B_PROPERTY_MANAGEMENT.md) for workflows,
 migrations, media storage, permissions, verification and operational limits.
+
+## CRM and appointments — Phase 3C
+
+Open `/admin/crm` for customer inquiries, assigned leads, the sales pipeline,
+follow-ups, appointments and scoped reporting. Public inquiries retain their
+existing references and immutable original records. Run `pnpm test:crm` against
+the local API. See [CRM workflows and verification](docs/PHASE_3C_CRM.md) for
+permissions, state transitions, business timezone, notifications and privacy limits.
+
+## Property visualization — Phase 4
+
+Project pages now include accessible building/floor/unit selection, optional lazy
+3D exploration, managed floor-plan viewing and configured panorama tours. Open a
+project's **Visualization** admin section to manage assets and explicit mappings.
+No genuine architectural models or property panoramas are bundled; the default
+2D experience and labeled illustrative 3D view use existing inventory. Run
+`pnpm test:visualization` for model safety and actual-HTTP verification. See the
+[visualization engineering guide](docs/PHASE_4_VISUALIZATION.md) for asset preparation,
+APIs, migration, permissions, performance, tests and limitations.

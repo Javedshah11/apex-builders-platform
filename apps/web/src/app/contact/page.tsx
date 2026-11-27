@@ -30,7 +30,12 @@ export default async function ContactPage() {
             details.
           </p>
         </div>
-        <InquiryForm projectNames={projects.map((project) => project.name)} />
+        <InquiryForm
+          projectNames={projects.map((project) => project.name)}
+          projectSlugs={Object.fromEntries(
+            projects.map((p) => [p.name, p.slug]),
+          )}
+        />
       </section>
     </main>
   );

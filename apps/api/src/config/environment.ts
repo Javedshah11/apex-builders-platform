@@ -44,7 +44,51 @@ export function validateEnvironment(input: Record<string, unknown>) {
         'Configuration: ADMIN_ORIGIN must be an exact HTTPS origin in production',
       );
     }
+    if (!/^[a-f0-9]{64}$/i.test(required('APEX_SECURITY_KEY')))
+      throw new Error(
+        'Configuration: APEX_SECURITY_KEY must be a private 32-byte hex key',
+      );
+    if (
+      input.DATABASE_SSL_MODE !== 'verify-full' ||
+      !Buffer.from(required('DATABASE_CA_BASE64'), 'base64')
+        .toString()
+        .includes('BEGIN CERTIFICATE')
+    )
+      throw new Error(
+        'Configuration: verified PostgreSQL TLS and CA are required',
+      );
+    const dbParams = new URL(databaseUrl).searchParams;
+    if (
+      ['ssl', 'sslmode', 'sslcert', 'sslkey', 'sslrootcert'].some((k) =>
+        dbParams.has(k),
+      )
+    )
+      throw new Error(
+        'Configuration: configure database TLS through dedicated verified settings',
+      );
+    if (input.REDIS_TLS !== 'true' || required('REDIS_PASSWORD').length < 20)
+      throw new Error(
+        'Configuration: authenticated Redis TLS is required in production',
+      );
   }
+  if (
+    input.PRIVACY_EXECUTION_ENABLED !== undefined &&
+    (typeof input.PRIVACY_EXECUTION_ENABLED !== 'string' ||
+      !['true', 'false'].includes(input.PRIVACY_EXECUTION_ENABLED))
+  )
+    throw new Error('Configuration: invalid privacy execution setting');
+  if (
+    input.TRUST_PROXY_CIDRS &&
+    (typeof input.TRUST_PROXY_CIDRS !== 'string' ||
+      input.TRUST_PROXY_CIDRS.split(',').some(
+        (v) =>
+          !/^(?:loopback|[0-9a-fA-F:.]+(?:\/\d{1,3})?)$/.test(v.trim()) ||
+          ['0.0.0.0/0', '::/0', '0.0.0.0', '::'].includes(v.trim()),
+      ))
+  )
+    throw new Error(
+      'Configuration: restrict TRUST_PROXY_CIDRS to explicit trusted proxy networks',
+    );
   return {
     ...input,
     PORT: port('PORT'),

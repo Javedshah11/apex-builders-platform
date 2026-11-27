@@ -2338,3 +2338,217 @@ progress::-moz-progress-bar {
     transition: none !important;
   }
 }
+/* Property visualization: controls remain usable independently of WebGL. */
+.property-explorer {
+  scroll-margin-top: 110px;
+}
+.visual-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 20px 0;
+}
+.visual-toolbar button,
+.visual-toolbar a,
+.explorer-controls select,
+.explorer-stage select,
+.selected-unit > button {
+  border: 1px solid #bec3c7;
+  padding: 11px 15px;
+  background: white;
+  color: #101d2f;
+  font: inherit;
+  min-height: 44px;
+  border-radius: 0;
+}
+.visual-toolbar button[aria-pressed='true'] {
+  background: #101d2f;
+  color: #fff;
+  border-color: #101d2f;
+}
+.visual-toolbar button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.visual-toolbar :focus-visible,
+.explorer-controls :focus-visible,
+.plan-viewport:focus-visible {
+  outline: 3px solid #8b642c;
+  outline-offset: 3px;
+}
+.explorer-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 280px;
+  border: 1px solid var(--line);
+  margin: 30px 0;
+}
+.explorer-stage {
+  min-width: 0;
+  background: #edeae2;
+  padding: 24px;
+}
+.explorer-controls {
+  padding: 28px;
+  background: #101d2f;
+  color: white;
+}
+.explorer-controls label,
+.explorer-stage label {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 24px;
+  font-size: 14px;
+}
+.explorer-controls select {
+  width: 100%;
+  min-width: 0;
+}
+.explorer-controls p {
+  color: #e4e2dd;
+  font-size: 13px;
+}
+.explorer-diagram {
+  min-height: 360px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  max-width: 550px;
+  padding: 25px;
+}
+.diagram-mark {
+  font-size: 70px;
+  line-height: 1;
+  color: #8b642c;
+}
+.visual-disclosure {
+  border-left: 3px solid #9b763c;
+  padding-left: 16px;
+  font-size: 14px;
+}
+.visual-hint {
+  font-size: 13px;
+  line-height: 1.6;
+}
+.visual-canvas {
+  height: 420px;
+  width: 100%;
+  background: #d9dee0;
+  touch-action: none;
+}
+.visual-webgl:fullscreen {
+  padding: 20px;
+  background: #f5f3ee;
+  overflow: auto;
+}
+.visual-webgl:fullscreen .visual-canvas {
+  height: 75vh;
+}
+.visual-unit-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+  margin: 25px 0;
+}
+.visual-unit {
+  border: 1px solid var(--line);
+  padding: 25px;
+  min-width: 0;
+}
+.visual-unit h3 {
+  font-size: 32px;
+  margin: 18px 0;
+  overflow-wrap: anywhere;
+}
+.visual-unit p {
+  font-size: 14px;
+}
+.visual-unit .button {
+  white-space: normal;
+}
+.visual-status {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: #76551e;
+  background: #eee5d3;
+  padding: 7px 11px;
+}
+.selected-unit {
+  background: #edeae2;
+  border-top: 3px solid #c7a46a;
+  padding: 30px;
+  margin-top: 30px;
+}
+.selected-unit h3 {
+  font-size: 34px;
+}
+.plan-viewer {
+  padding: 24px;
+  background: #fff;
+  margin: 25px 0;
+  color: #101d2f;
+}
+.plan-viewer:fullscreen {
+  overflow: auto;
+  padding: 24px;
+}
+.plan-viewer h4 {
+  font-size: 25px;
+  margin: 0;
+}
+.plan-viewport {
+  height: 440px;
+  overflow: auto;
+  background: #e1e4e5;
+  touch-action: none;
+  cursor: grab;
+  overscroll-behavior: contain;
+}
+@media (max-width: 900px) {
+  .explorer-layout {
+    grid-template-columns: 1fr;
+  }
+  .explorer-controls {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+  .explorer-controls p {
+    grid-column: 1/-1;
+  }
+  .visual-unit-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 560px) {
+  .explorer-stage {
+    padding: 16px;
+  }
+  .explorer-controls {
+    grid-template-columns: 1fr;
+    padding: 20px;
+    gap: 0;
+  }
+  .visual-unit-grid {
+    grid-template-columns: 1fr;
+  }
+  .visual-canvas {
+    height: 320px;
+  }
+  .selected-unit,
+  .plan-viewer {
+    padding: 16px;
+  }
+  .visual-toolbar {
+    gap: 8px;
+  }
+  .visual-toolbar button,
+  .visual-toolbar a {
+    font-size: 12px;
+    padding: 10px;
+  }
+  .plan-viewport {
+    height: 330px;
+  }
+}

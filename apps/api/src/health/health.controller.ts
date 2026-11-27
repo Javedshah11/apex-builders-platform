@@ -2,16 +2,19 @@ import {
   Controller,
   Get,
   Inject,
+  Optional,
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { DatabaseService } from '../database/database.service.js';
 import { RedisService } from '../redis/redis.service.js';
+import { ConfigService } from '@nestjs/config';
 
 @Controller('health')
 export class HealthController {
   constructor(
     @Inject(DatabaseService) private readonly database: DatabaseService,
     @Inject(RedisService) private readonly redis: RedisService,
+    @Optional() @Inject(ConfigService) private readonly config?: ConfigService,
   ) {}
 
   @Get()
@@ -22,6 +25,11 @@ export class HealthController {
     ]);
     const healthy =
       postgres.status === 'fulfilled' && redis.status === 'fulfilled';
+    if (this.config?.get('NODE_ENV') === 'production') {
+      if (!healthy)
+        throw new ServiceUnavailableException('Service unavailable');
+      return { status: 'ok' };
+    }
     const result = {
       status: healthy ? 'ok' : 'error',
       api: 'up',

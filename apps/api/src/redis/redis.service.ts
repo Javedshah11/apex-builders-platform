@@ -21,6 +21,15 @@ export class RedisService implements OnModuleInit, OnApplicationShutdown {
     this.client = new Redis({
       host: config.getOrThrow<string>('REDIS_HOST'),
       port: config.getOrThrow<number>('REDIS_PORT'),
+      password: config.get<string>('REDIS_PASSWORD') || undefined,
+      ...(config.get('REDIS_TLS') === 'true'
+        ? {
+            tls: {
+              rejectUnauthorized: true,
+              servername: config.getOrThrow<string>('REDIS_HOST'),
+            },
+          }
+        : {}),
       lazyConnect: true,
       enableOfflineQueue: false,
       connectTimeout: 2_000,

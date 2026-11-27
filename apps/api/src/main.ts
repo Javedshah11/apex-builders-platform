@@ -6,6 +6,11 @@ import { configureApplication } from './setup.js';
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
   configureApplication(app);
-  await app.listen(app.get(ConfigService).getOrThrow<number>('PORT'));
+  const config = app.get(ConfigService);
+  await app.listen(
+    config.getOrThrow<number>('PORT'),
+    config.get<string>('API_BIND_HOST') ??
+      (config.get('NODE_ENV') === 'production' ? '127.0.0.1' : '::'),
+  );
 }
 await bootstrap();

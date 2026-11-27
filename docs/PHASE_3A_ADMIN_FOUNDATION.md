@@ -1,5 +1,7 @@
 # Phase 3A — Staff administration foundation
 
+Phase 3C adds scoped CRM permissions and explicit identity-transition clearing for customer privacy. See [the CRM guide](PHASE_3C_CRM.md) for current customer-data access rules.
+
 Phase 3B now extends this foundation with assigned-project management permissions and Sales Agent approved inventory. See [the Phase 3B guide](PHASE_3B_PROPERTY_MANAGEMENT.md) for the current property permissions and workflows; the verification results below record the original Phase 3A delivery.
 
 Implemented in the existing APEX monorepo. Public projects, units, inquiries and appointments retain their existing implementation. No database reset, volume removal, port changes, public bootstrap endpoint, property CRUD, CRM, payments or analytics were introduced.

@@ -31,6 +31,7 @@ test('CRM inquiry, assignment, pipeline, follow-ups, calendar, reports and agent
   page,
 }, info) => {
   test.setTimeout(180_000);
+  page.setDefaultTimeout(15_000);
   const pool = new Pool({ connectionString: process.env.DATABASE_URL }),
     suffix = randomUUID().replaceAll('-', ''),
     password = randomUUID() + ' CRM browser passphrase';
@@ -93,6 +94,9 @@ test('CRM inquiry, assignment, pipeline, follow-ups, calendar, reports and agent
     await nav
       .getByRole('link', { name: 'Leads & pipeline', exact: true })
       .click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+      'Leads & sales pipeline.',
+    );
     await page
       .getByRole('textbox', { name: 'Search contacts', exact: true })
       .fill(email);
@@ -185,6 +189,9 @@ test('CRM inquiry, assignment, pipeline, follow-ups, calendar, reports and agent
     await nav
       .getByRole('link', { name: 'Leads & pipeline', exact: true })
       .click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+      'Leads & sales pipeline.',
+    );
     await page
       .getByRole('textbox', { name: 'Search contacts', exact: true })
       .fill(email);
@@ -209,6 +216,9 @@ test('CRM inquiry, assignment, pipeline, follow-ups, calendar, reports and agent
       fullPage: true,
     });
     await nav.getByRole('link', { name: 'Appointments', exact: true }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+      'Appointments & site visits.',
+    );
     await page
       .getByRole('textbox', { name: 'Search contacts', exact: true })
       .fill(email);

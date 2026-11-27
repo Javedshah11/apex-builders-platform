@@ -36,6 +36,14 @@ import { AuthService, type Principal } from './auth.service.js';
 import { csrfForToken, roles, type StaffRole } from './password.js';
 import { DatabaseModule } from '../database/database.module.js';
 import { RedisModule } from '../redis/redis.module.js';
+import { SecurityModule } from '../security/security.module.js';
+import {
+  CodeDto,
+  ProofDto,
+  RecoveryRequestDto,
+  RecoveryUseDto,
+} from '../security/security.dto.js';
+import { digest, matchesDigest } from './password.js';
 
 export class LoginDto {
   @IsString()
@@ -121,12 +129,111 @@ export class AuthController {
       request.ip ?? 'unknown',
       request.headers.cookie,
     );
+    if ('challengeToken' in result) {
+      response.clearCookie(this.auth.cookieName, {
+        ...this.auth.cookieOptions,
+        maxAge: undefined,
+      });
+      response.cookie(this.challengeName, result.challengeToken, {
+        ...this.auth.cookieOptions,
+        maxAge: 300000,
+      });
+      return {
+        mfaRequired: true,
+        enrollmentRequired: result.enrollmentRequired,
+        csrfToken: result.csrfToken,
+      };
+    }
     response.cookie(
       this.auth.cookieName,
       result.token,
       this.auth.cookieOptions,
     );
     return { csrfToken: result.csrfToken, expiresAt: result.expiresAt };
+  }
+  private get challengeName() {
+    return this.auth.cookieName.startsWith('__Host-')
+      ? '__Host-apex_challenge'
+      : 'apex_challenge';
+  }
+  private challenge(request: Request) {
+    this.auth.assertOrigin(request.get('origin'));
+    const values = (request.headers.cookie ?? '')
+      .split(';')
+      .map((x) => x.trim())
+      .filter((x) => x.startsWith(this.challengeName + '='));
+    const token =
+      values.length === 1 ? values[0].slice(this.challengeName.length + 1) : '';
+    if (
+      !/^[a-f0-9]{64}$/.test(token) ||
+      !matchesDigest(
+        request.get('x-csrf-token') ?? '',
+        digest(csrfForToken(token)),
+      )
+    )
+      throw new ForbiddenException('Invalid challenge request');
+    return token;
+  }
+  @Post('mfa/verify') async mfa(
+    @Body() b: CodeDto,
+    @Req() r: Request,
+    @Res({ passthrough: true }) s: Response,
+  ) {
+    s.setHeader('Cache-Control', 'no-store');
+    const result = await this.auth.completeMfa(this.challenge(r), b.code);
+    s.cookie(this.auth.cookieName, result.token, this.auth.cookieOptions);
+    s.clearCookie(this.challengeName, {
+      ...this.auth.cookieOptions,
+      maxAge: undefined,
+    });
+    return { csrfToken: result.csrfToken, expiresAt: result.expiresAt };
+  }
+  @Post('mfa/setup') async setup(
+    @Body() b: ProofDto,
+    @Req() r: Request,
+    @Res({ passthrough: true }) s: Response,
+  ) {
+    s.setHeader('Cache-Control', 'no-store');
+    return this.auth.security.challengeSetup(this.challenge(r), b);
+  }
+  @Post('mfa/confirm') async confirm(
+    @Body() b: CodeDto,
+    @Req() r: Request,
+    @Res({ passthrough: true }) s: Response,
+  ) {
+    s.setHeader('Cache-Control', 'no-store');
+    const result = await this.auth.security.challengeConfirm(
+      this.challenge(r),
+      b.code,
+    );
+    s.clearCookie(this.challengeName, {
+      ...this.auth.cookieOptions,
+      maxAge: undefined,
+    });
+    return result;
+  }
+  @Post('recovery/request') async recover(
+    @Body() b: RecoveryRequestDto,
+    @Req() r: Request,
+    @Res({ passthrough: true }) s: Response,
+  ) {
+    s.setHeader('Cache-Control', 'no-store');
+    this.auth.assertOrigin(r.get('origin'));
+    return this.auth.security.requestRecovery(b.username, r.ip ?? 'unknown');
+  }
+  @Post('recovery/complete') async finishRecovery(
+    @Body() b: RecoveryUseDto,
+    @Req() r: Request,
+    @Res({ passthrough: true }) s: Response,
+  ) {
+    s.setHeader('Cache-Control', 'no-store');
+    this.auth.assertOrigin(r.get('origin'));
+    return this.auth.security.useRecovery(
+      b.token,
+      b.purpose,
+      b.newPassword,
+      b.code,
+    );
   }
   @Get('session')
   @UseGuards(StaffGuard)
@@ -224,7 +331,7 @@ export class AdminController {
   }
 }
 @Module({
-  imports: [ConfigModule, DatabaseModule, RedisModule],
+  imports: [ConfigModule, DatabaseModule, RedisModule, SecurityModule],
   controllers: [AuthController, AdminController],
   providers: [AuthService, StaffGuard],
   exports: [AuthService, StaffGuard],

@@ -1,5 +1,9 @@
 # Phase 3B — Real estate content and inventory
 
+Phase 4 extends this module with managed visualization assets and building/floor/unit exploration; see [the visualization guide](PHASE_4_VISUALIZATION.md). Historical Phase 3B results below remain unchanged.
+
+Phase 3C now adds customer relationship and appointment workflows on this foundation; see [the CRM guide](PHASE_3C_CRM.md). The results and scope below document the Phase 3B delivery.
+
 Extends the existing Phase 2 portfolio and Phase 3A staff platform. All existing migrations, customer submissions, staff identities and sessions are preserved. Ports remain Next.js 3000, NestJS 4000, PostgreSQL 5435 and Redis 6385. No CRM, payments or advanced 3D selection are included.
 
 ## Operating instructions

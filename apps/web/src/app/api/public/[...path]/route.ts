@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { boundedBody } from '@/lib/request-body';
 async function forward(
   request: NextRequest,
   { params }: { params: Promise<{ path: string[] }> },
@@ -7,7 +8,9 @@ async function forward(
   if (
     !(
       request.method === 'GET' &&
-      /^projects(?:\/[a-z0-9-]+(?:\/units)?)?$/.test(path)
+      /^projects(?:\/[a-z0-9-]+(?:\/units|\/explorer(?:\/units)?)?)?$/.test(
+        path,
+      )
     ) &&
     !(request.method === 'POST' && ['inquiries', 'appointments'].includes(path))
   )
@@ -24,7 +27,13 @@ async function forward(
       return NextResponse.json({ message: 'Invalid origin' }, { status: 403 });
     }
   }
-  const body = request.method === 'POST' ? await request.text() : undefined;
+  let body: string | undefined;
+  try {
+    body =
+      request.method === 'POST' ? await boundedBody(request, 24000) : undefined;
+  } catch {
+    return NextResponse.json({ message: 'Request too large' }, { status: 413 });
+  }
   if (body && body.length > 6000)
     return NextResponse.json({ message: 'Request too large' }, { status: 413 });
   try {
@@ -43,7 +52,7 @@ async function forward(
       response.status >= 500
         ? { message: 'Service temporarily unavailable. Please retry.' }
         : data,
-      { status: response.status },
+      { status: response.status, headers: { 'Cache-Control': 'no-store' } },
     );
   } catch {
     return NextResponse.json(

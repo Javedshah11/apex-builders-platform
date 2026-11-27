@@ -31,7 +31,8 @@
     "auth:bootstrap": "node scripts/auth-bootstrap.mjs",
     "test:admin": "node --test scripts/admin.test.mjs",
     "test:property": "node --test scripts/property.test.mjs",
-    "test:crm": "node --test scripts/crm-time.test.mjs scripts/crm.test.mjs"
+    "test:crm": "node --test scripts/crm-time.test.mjs scripts/crm.test.mjs",
+    "test:visualization": "node --test scripts/model.test.mjs scripts/visualization.test.mjs"
   },
   "devDependencies": {
     "prettier": "3.10.1"

@@ -1,4 +1,8 @@
 import { Module } from '@nestjs/common';
+import { APP_GUARD, APP_FILTER } from '@nestjs/core';
+import { SecurityModule } from './security/security.module.js';
+import { AccountModule } from './security/account.module.js';
+import { PublicRateGuard, SafeExceptionFilter } from './security/http.js';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
 import { ConfigurationModule } from './config/configuration.module.js';
@@ -22,8 +26,14 @@ import { CrmModule } from './crm/crm.module.js';
     AuthModule,
     PropertyModule,
     CrmModule,
+    SecurityModule,
+    AccountModule,
   ],
   controllers: [AppController],
-  providers: [AppService],
+  providers: [
+    AppService,
+    { provide: APP_GUARD, useClass: PublicRateGuard },
+    { provide: APP_FILTER, useClass: SafeExceptionFilter },
+  ],
 })
 export class AppModule {}

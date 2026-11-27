@@ -8,7 +8,20 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { sql } from 'drizzle-orm';
+import { ConfigService } from '@nestjs/config';
+import { ASSET_INSPECTOR, type AssetInspector } from './inspection.js';
 import type { QueryResult } from 'pg';
+import type {
+  PanoramaDto,
+  VisualizationDto,
+  VisualFloorDto,
+  VisualUnitsQuery,
+} from './visual.dto.js';
+import { validateMappings, validateMappingHierarchy } from './visual.rules.js';
+import type {
+  PublicExplorerResponse,
+  PublicVisualUnitPage,
+} from './visual.types.js';
 import { DatabaseService } from '../database/database.service.js';
 import { type Principal } from '../auth/auth.service.js';
 import { rolePolicy, staffLock, type StaffRole } from '../auth/password.js';
@@ -38,7 +51,15 @@ export class PropertyService {
   constructor(
     @Inject(DatabaseService) private readonly database: DatabaseService,
     @Inject(ASSET_STORAGE) private readonly storage: AssetStorage,
+    @Inject(ASSET_INSPECTOR) private readonly inspector: AssetInspector,
+    @Inject(ConfigService) private readonly config: ConfigService,
   ) {}
+  private get scanRequired() {
+    return (
+      this.config.get('NODE_ENV') === 'production' ||
+      this.config.get('MEDIA_SCANNING_REQUIRED') === 'true'
+    );
+  }
   private query: Query = (statement, values) =>
     this.database.pool.query(statement, values);
   private async audit(
@@ -190,7 +211,7 @@ export class PropertyService {
           [id],
         ),
         this.query(
-          'SELECT id,filename,mime,bytes,kind,alt,caption,license,position,visible FROM apex.media_assets WHERE project_id=$1 ORDER BY position,created_at',
+          'SELECT id,filename,mime,bytes,kind,alt,caption,license,position,visible,metadata FROM apex.media_assets WHERE project_id=$1 ORDER BY position,created_at',
           [id],
         ),
         this.query(
@@ -326,6 +347,8 @@ export class PropertyService {
   async publish(p: Principal, id: string, publication: string) {
     return this.write(p, 'property:publish', id, async (q, actor) => {
       const project = await this.scope(q, actor, id);
+      if (publication === 'published')
+        await this.validateVisualPublication(q, id);
       if (
         publication === 'published' &&
         (!project.content.description || !project.content.image)
@@ -505,6 +528,11 @@ export class PropertyService {
         visible: input.visible,
         updated_at: new Date(),
       });
+      if (input.buildingId && input.floor !== null)
+        await q(
+          'INSERT INTO apex.visual_floors(project_id,building_id,level,label,visible) VALUES($1,$2,$3,$4,true) ON CONFLICT(building_id,level) DO NOTHING',
+          [projectId, input.buildingId, input.floor, 'Floor ' + input.floor],
+        );
       await this.audit(
         q,
         actor,
@@ -583,7 +611,12 @@ export class PropertyService {
   }
   async upload(p: Principal, projectId: string, input: UploadDto) {
     await this.scope(this.query, p, projectId);
-    const file = await prepareUpload(input.data, input.mime);
+    const file = await prepareUpload(input.data, input.mime, input.kind);
+    const inspection = await this.inspector.inspect(file.bytes, file.mime);
+    if (input.visible && this.scanRequired && inspection.status !== 'CLEAN')
+      throw new ConflictException(
+        'A verified malware-scanning provider is required before publication',
+      );
     if (
       file.mime === 'application/pdf' &&
       !['floor-plan', 'brochure'].includes(input.kind)
@@ -609,6 +642,10 @@ export class PropertyService {
             license: input.license,
             position: input.position,
             visible: input.visible,
+            metadata: JSON.stringify({
+              ...file.metadata,
+              scanStatus: inspection.status,
+            }),
           });
           await this.audit(q, actor, 'media.uploaded', projectId, row.id);
           return { id: row.id };
@@ -633,6 +670,24 @@ export class PropertyService {
         )
       ).rows[0];
       if (!current) throw new NotFoundException('Media not found');
+      if (
+        input.visible &&
+        this.scanRequired &&
+        current.metadata?.scanStatus !== 'CLEAN'
+      )
+        throw new ConflictException(
+          'This asset requires verified malware scanning before publication',
+        );
+      if (
+        (current.kind === 'model' ||
+          current.kind === 'panorama' ||
+          input.kind === 'model' ||
+          input.kind === 'panorama') &&
+        input.kind !== current.kind
+      )
+        throw new BadRequestException(
+          'Re-upload visual assets to change their purpose',
+        );
       if (
         current.mime === 'application/pdf' &&
         !['floor-plan', 'brochure'].includes(input.kind)
@@ -782,6 +837,35 @@ export class PropertyService {
       )
     ).rows[0];
     if (!row) throw new NotFoundException('Media not found');
+    if (!p && this.scanRequired && row.metadata?.scanStatus !== 'CLEAN')
+      throw new NotFoundException('Media not cleared for public delivery');
+    if (!p && row.kind === 'model') {
+      if (
+        !(
+          await this.query(
+            'SELECT 1 FROM apex.visualizations WHERE project_id=$1 AND model_asset_id=$2 AND visible',
+            [row.project_id, id],
+          )
+        ).rowCount
+      )
+        throw new NotFoundException('Model not published');
+      try {
+        await this.validateVisualPublication(this.query, row.project_id);
+      } catch {
+        throw new NotFoundException('Model not published');
+      }
+    }
+    if (
+      !p &&
+      row.kind === 'panorama' &&
+      !(
+        await this.query(
+          'SELECT 1 FROM apex.panorama_scenes WHERE project_id=$1 AND asset_id=$2 AND visible',
+          [row.project_id, id],
+        )
+      ).rowCount
+    )
+      throw new NotFoundException('Tour not published');
     try {
       return {
         bytes: await this.storage.read(row.storage_key),
@@ -790,6 +874,292 @@ export class PropertyService {
     } catch {
       throw new NotFoundException('Media file unavailable');
     }
+  }
+  async visualAdmin(p: Principal, projectId: string) {
+    await this.scope(this.query, p, projectId);
+    const [config, floors, scenes, units] = await Promise.all([
+      this.query('SELECT * FROM apex.visualizations WHERE project_id=$1', [
+        projectId,
+      ]),
+      this.query(
+        'SELECT * FROM apex.visual_floors WHERE project_id=$1 ORDER BY building_id,level',
+        [projectId],
+      ),
+      this.query(
+        'SELECT * FROM apex.panorama_scenes WHERE project_id=$1 ORDER BY position,id',
+        [projectId],
+      ),
+      this.query(
+        'SELECT id,identifier,building_id,floor,visible FROM apex.property_units WHERE project_id=$1 ORDER BY identifier LIMIT 1000',
+        [projectId],
+      ),
+    ]);
+    return {
+      config: config.rows[0] ?? null,
+      floors: floors.rows,
+      scenes: scenes.rows,
+      units: units.rows,
+    };
+  }
+  private async validateVisualPublication(
+    q: Query,
+    projectId: string,
+    input?: VisualizationDto,
+  ) {
+    const config =
+      input ??
+      (
+        await q(
+          'SELECT model_asset_id AS "modelAssetId",mappings,visible FROM apex.visualizations WHERE project_id=$1',
+          [projectId],
+        )
+      ).rows[0];
+    if (!config?.visible) return;
+    if (!config.modelAssetId) {
+      if (config.mappings.length)
+        throw new BadRequestException('Mappings require a model');
+      return;
+    }
+    const asset = (
+      await q(
+        "SELECT metadata FROM apex.media_assets WHERE id=$1 AND project_id=$2 AND kind='model' AND mime='model/gltf-binary' AND visible",
+        [config.modelAssetId, projectId],
+      )
+    ).rows[0];
+    if (!asset?.metadata?.nodes)
+      throw new BadRequestException(
+        'Choose a validated public GLB from this project',
+      );
+    const [buildings, floors, units] = await Promise.all([
+      q('SELECT id FROM apex.buildings WHERE project_id=$1 AND visible', [
+        projectId,
+      ]),
+      q(
+        'SELECT f.id,f.building_id,f.level FROM apex.visual_floors f JOIN apex.buildings b ON b.id=f.building_id WHERE f.project_id=$1 AND f.visible AND b.visible',
+        [projectId],
+      ),
+      q(
+        'SELECT u.id,u.building_id,u.floor FROM apex.property_units u LEFT JOIN apex.buildings b ON b.id=u.building_id WHERE u.project_id=$1 AND u.visible AND (u.building_id IS NULL OR b.visible)',
+        [projectId],
+      ),
+    ]);
+    validateMappings(config.mappings, asset.metadata.nodes, {
+      building: new Set(buildings.rows.map((r) => r.id)),
+      floor: new Set(floors.rows.map((r) => r.id)),
+      unit: new Set(units.rows.map((r) => r.id)),
+    });
+    validateMappingHierarchy(
+      config.mappings,
+      asset.metadata.nodeParents ?? {},
+      floors.rows,
+      units.rows,
+    );
+    if (!config.mappings.some((m: { kind: string }) => m.kind === 'building'))
+      throw new BadRequestException(
+        'Map at least one building before publication',
+      );
+  }
+  async visualSave(p: Principal, projectId: string, input: VisualizationDto) {
+    return this.write(p, 'property:write', projectId, async (q, actor) => {
+      await this.related(q, projectId, 'media_assets', input.modelAssetId);
+      const current = (
+        await q('SELECT version FROM apex.visualizations WHERE project_id=$1', [
+          projectId,
+        ])
+      ).rows[0];
+      if ((current?.version ?? 0) !== input.version)
+        throw new ConflictException(
+          'Visualization changed; reload before saving',
+        );
+      // Validate draft mappings too, using public-ready references. Incomplete drafts can leave mappings empty.
+      if (input.modelAssetId)
+        await this.validateVisualPublication(q, projectId, {
+          modelAssetId: input.modelAssetId,
+          mappings: input.mappings,
+          description: input.description,
+          version: input.version,
+          visible: true,
+        });
+      else if (input.mappings.length)
+        throw new BadRequestException('Mappings require a model');
+      const row = (
+        await q(
+          'INSERT INTO apex.visualizations(project_id,model_asset_id,mappings,description,visible,version) VALUES($1,$2,$3,$4,$5,1) ON CONFLICT(project_id) DO UPDATE SET model_asset_id=$2,mappings=$3,description=$4,visible=$5,version=apex.visualizations.version+1 RETURNING id,version',
+          [
+            projectId,
+            input.modelAssetId,
+            JSON.stringify(input.mappings),
+            input.description,
+            input.visible,
+          ],
+        )
+      ).rows[0];
+      await this.audit(q, actor, 'visualization.saved', projectId, row.id);
+      return row;
+    });
+  }
+  async visualFloor(
+    p: Principal,
+    projectId: string,
+    id: string | null,
+    input: VisualFloorDto,
+  ) {
+    return this.write(p, 'property:write', projectId, async (q, actor) => {
+      await this.related(q, projectId, 'buildings', input.buildingId);
+      await this.related(q, projectId, 'floor_plans', input.planId);
+      if (
+        input.planId &&
+        input.visible &&
+        !(
+          await q(
+            "SELECT 1 FROM apex.floor_plans p JOIN apex.media_assets a ON p.asset_id=a.id WHERE p.id=$1 AND p.visible AND a.visible AND a.kind='floor-plan'",
+            [input.planId],
+          )
+        ).rowCount
+      )
+        throw new BadRequestException('Choose a public managed floor plan');
+      const previous = id
+        ? (
+            await q(
+              'SELECT * FROM apex.visual_floors WHERE id=$1 AND project_id=$2',
+              [id, projectId],
+            )
+          ).rows[0]
+        : null;
+      if (
+        previous &&
+        (previous.building_id !== input.buildingId ||
+          previous.level !== input.level)
+      )
+        throw new ConflictException(
+          'Floor identity is stable; create a separate floor instead',
+        );
+      const row = await this.save(q, 'visual_floors', projectId, id, {
+        building_id: input.buildingId,
+        level: input.level,
+        label: input.label,
+        plan_id: input.planId,
+        visible: input.visible,
+      });
+      await this.audit(q, actor, 'visual-floor.saved', projectId, row.id);
+      return row;
+    });
+  }
+  async panorama(
+    p: Principal,
+    projectId: string,
+    id: string | null,
+    input: PanoramaDto,
+  ) {
+    return this.write(p, 'property:write', projectId, async (q, actor) => {
+      const asset = (
+        await q(
+          "SELECT * FROM apex.media_assets WHERE id=$1 AND project_id=$2 AND kind='panorama'",
+          [input.assetId, projectId],
+        )
+      ).rows[0];
+      if (
+        !asset ||
+        asset.metadata?.projection !== 'equirectangular' ||
+        (input.visible && !asset.visible)
+      )
+        throw new BadRequestException(
+          'Choose a validated equirectangular panorama from this project',
+        );
+      const row = await this.save(q, 'panorama_scenes', projectId, id, {
+        asset_id: input.assetId,
+        title: input.title,
+        description: input.description,
+        position: input.position,
+        visible: input.visible,
+      });
+      await this.audit(q, actor, 'panorama.saved', projectId, row.id);
+      return row;
+    });
+  }
+  async explorer(slug: string): Promise<PublicExplorerResponse> {
+    const project = (
+      await this.query(
+        "SELECT id,demo FROM apex.developments WHERE slug=$1 AND publication='published'",
+        [slug],
+      )
+    ).rows[0];
+    if (!project) throw new NotFoundException('Development not found');
+    const id = project.id;
+    const [buildings, floors, config, scenes, types] = await Promise.all([
+      this.query(
+        'SELECT id,name FROM apex.buildings WHERE project_id=$1 AND visible ORDER BY position,name',
+        [id],
+      ),
+      this.query(
+        "SELECT f.id,f.building_id AS \"buildingId\",f.level,f.label,CASE WHEN p.visible AND a.visible AND a.kind='floor-plan' THEN json_build_object('id',p.id,'name',p.name,'url','/api/media/'||a.id,'mime',a.mime,'caption',a.caption) ELSE NULL END AS plan FROM apex.visual_floors f JOIN apex.buildings b ON b.id=f.building_id LEFT JOIN apex.floor_plans p ON p.id=f.plan_id LEFT JOIN apex.media_assets a ON a.id=p.asset_id WHERE f.project_id=$1 AND f.visible AND b.visible ORDER BY f.level",
+        [id],
+      ),
+      this.query(
+        "SELECT v.mappings,v.description,'/api/media/'||a.id AS url,a.metadata,a.caption FROM apex.visualizations v JOIN apex.media_assets a ON a.id=v.model_asset_id WHERE v.project_id=$1 AND v.visible AND a.visible AND a.kind='model'",
+        [id],
+      ),
+      this.query(
+        "SELECT s.id,s.title,s.description,'/api/media/'||a.id AS url,a.caption FROM apex.panorama_scenes s JOIN apex.media_assets a ON a.id=s.asset_id WHERE s.project_id=$1 AND s.visible AND a.visible AND a.kind='panorama' ORDER BY s.position,s.id LIMIT 30",
+        [id],
+      ),
+      this.query(
+        'SELECT DISTINCT u.type FROM apex.property_units u LEFT JOIN apex.buildings b ON b.id=u.building_id WHERE u.project_id=$1 AND u.visible AND (u.building_id IS NULL OR b.visible) ORDER BY u.type',
+        [id],
+      ),
+    ]);
+    let model = config.rows[0] ?? null;
+    if (model) {
+      try {
+        await this.validateVisualPublication(this.query, id);
+      } catch {
+        model = null;
+      }
+    }
+    return {
+      demo: project.demo,
+      buildings: buildings.rows,
+      floors: floors.rows,
+      model,
+      scenes: scenes.rows,
+      types: types.rows.map((r) => r.type),
+    };
+  }
+  async explorerUnits(
+    slug: string,
+    query: VisualUnitsQuery,
+  ): Promise<PublicVisualUnitPage> {
+    const project = (
+      await this.query(
+        "SELECT id FROM apex.developments WHERE slug=$1 AND publication='published'",
+        [slug],
+      )
+    ).rows[0];
+    if (!project) throw new NotFoundException('Development not found');
+    const where = `u.project_id=$1 AND u.visible AND (u.building_id IS NULL OR b.visible) AND ($2::uuid IS NULL OR u.building_id=$2) AND ($3::uuid IS NULL OR EXISTS(SELECT 1 FROM apex.visual_floors f WHERE f.id=$3 AND f.project_id=u.project_id AND f.building_id=u.building_id AND f.level=u.floor AND f.visible)) AND ($4::uuid IS NULL OR u.id=$4) AND ($5::text IS NULL OR u.type=$5)`;
+    const values = [
+      project.id,
+      query.buildingId ?? null,
+      query.floorId ?? null,
+      query.unitId ?? null,
+      query.type ?? null,
+    ];
+    const [rows, total] = await Promise.all([
+      this.query(
+        `SELECT u.id,u.identifier,u.type,u.building_id AS "buildingId",u.floor,u.area,u.measurement,u.status,u.price,u.currency,u.description,CASE WHEN p.visible AND a.visible AND a.kind='floor-plan' THEN json_build_object('id',p.id,'name',p.name,'url','/api/media/'||a.id,'mime',a.mime,'caption',a.caption) ELSE NULL END AS plan FROM apex.property_units u LEFT JOIN apex.buildings b ON b.id=u.building_id LEFT JOIN apex.floor_plans p ON p.id=u.floor_plan_id LEFT JOIN apex.media_assets a ON a.id=p.asset_id WHERE ${where} ORDER BY u.identifier,u.id LIMIT $6 OFFSET $7`,
+        [...values, query.limit, (query.page - 1) * query.limit],
+      ),
+      this.query(
+        `SELECT count(*)::int AS total FROM apex.property_units u LEFT JOIN apex.buildings b ON b.id=u.building_id WHERE ${where}`,
+        values,
+      ),
+    ]);
+    return {
+      items: rows.rows,
+      total: total.rows[0].total,
+      page: query.page,
+      limit: query.limit,
+    };
   }
   async inventory(query: PropertyQuery) {
     const result = await this.query(

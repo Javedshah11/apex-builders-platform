@@ -4,10 +4,12 @@ export function InquiryForm({
   projectNames,
   selectedProject = '',
   unitId,
+  projectSlugs,
 }: {
   projectNames: string[];
   selectedProject?: string;
   unitId?: string;
+  projectSlugs?: Record<string, string>;
 }) {
   const [mode, setMode] = useState<'inquiry' | 'appointment'>('inquiry'),
     [busy, setBusy] = useState(false),
@@ -29,7 +31,11 @@ export function InquiryForm({
       consent: data.get('consent') === 'on',
       website: String(data.get('website') ?? ''),
       ...(projectNames.includes(interest)
-        ? { projectSlug: interest.toLowerCase().replaceAll(' ', '-') }
+        ? {
+            projectSlug:
+              projectSlugs?.[interest] ??
+              interest.toLowerCase().replaceAll(' ', '-'),
+          }
         : {}),
       ...(unitId ? { unitId } : {}),
       ...(mode === 'appointment'

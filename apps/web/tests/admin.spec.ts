@@ -161,6 +161,10 @@ test('staff login, directory, rotation, logout and restricted navigation', async
         names.map((name) => createHash('sha256').update(name).digest('hex')),
       ],
     );
+    await pool.query(
+      'DELETE FROM apex.crm_notifications WHERE recipient_id=ANY($1::uuid[])',
+      [ids],
+    );
     await pool.query('DELETE FROM apex.staff WHERE id=ANY($1::uuid[])', [ids]);
     await pool.end();
   }

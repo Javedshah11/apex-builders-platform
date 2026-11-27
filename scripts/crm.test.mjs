@@ -155,6 +155,21 @@ test('CRM inquiry continuity, privacy, assignment, stages, tasks, appointments, 
     assert.equal(visit[0].id, requested.reference);
     assert.equal(visit[0].status, 'REQUESTED');
     assert.equal(visit[0].starts_at, null);
+    const invalidInterval = await pool.connect();
+    try {
+      await invalidInterval.query('BEGIN');
+      await assert.rejects(
+        () =>
+          invalidInterval.query(
+            "UPDATE apex.crm_appointments SET starts_at=now()+interval '1 day',ends_at=NULL WHERE id=$1",
+            [visit[0].id],
+          ),
+        (error) => error.code === '23514',
+      );
+    } finally {
+      await invalidInterval.query('ROLLBACK');
+      invalidInterval.release();
+    }
     assert.equal(
       (
         await call(

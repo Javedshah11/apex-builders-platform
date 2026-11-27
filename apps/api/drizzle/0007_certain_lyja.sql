@@ -1,0 +1,2 @@
+ALTER TABLE "apex"."crm_appointments" DROP CONSTRAINT "crm_visit_interval";--> statement-breakpoint
+ALTER TABLE "apex"."crm_appointments" ADD CONSTRAINT "crm_visit_interval" CHECK (("apex"."crm_appointments"."starts_at" is null and "apex"."crm_appointments"."ends_at" is null) or ("apex"."crm_appointments"."starts_at" is not null and "apex"."crm_appointments"."ends_at" is not null and "apex"."crm_appointments"."ends_at">"apex"."crm_appointments"."starts_at"));

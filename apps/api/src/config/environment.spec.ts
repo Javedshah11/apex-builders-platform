@@ -25,6 +25,13 @@ describe('environment validation', () => {
         ...valid,
         NODE_ENV: 'production',
         ADMIN_ORIGIN: 'https://apex.example.com',
+        APEX_SECURITY_KEY: 'ab'.repeat(32),
+        DATABASE_SSL_MODE: 'verify-full',
+        DATABASE_CA_BASE64: Buffer.from(
+          '-----BEGIN CERTIFICATE-----test',
+        ).toString('base64'),
+        REDIS_TLS: 'true',
+        REDIS_PASSWORD: 'synthetic-test-password-2026',
       }).NODE_ENV,
     ).toBe('production');
   });

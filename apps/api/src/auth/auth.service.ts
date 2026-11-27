@@ -12,6 +12,7 @@ import { ConfigService } from '@nestjs/config';
 import type { PoolClient } from 'pg';
 import { DatabaseService } from '../database/database.service.js';
 import { RedisService } from '../redis/redis.service.js';
+import { SecurityService } from '../security/security.service.js';
 import {
   digest,
   hashPassword,
@@ -54,6 +55,7 @@ export class AuthService {
     @Inject(DatabaseService) private readonly database: DatabaseService,
     @Inject(ConfigService) private readonly config: ConfigService,
     @Inject(RedisService) private readonly redis: RedisService,
+    @Inject(SecurityService) readonly security: SecurityService,
   ) {}
   get cookieName() {
     return this.config.get('NODE_ENV') === 'production'
@@ -164,6 +166,11 @@ export class AuthService {
       throw new UnauthorizedException('Authentication required');
     const row = result.rows[0];
     const role = row.role as StaffRole;
+    if (
+      this.security.required(role) &&
+      !(await this.security.row(this.database.pool, row.id)).mfa_secret
+    )
+      throw new UnauthorizedException('MFA enrollment required');
     const permissions = await this.permissions(this.database.pool, role);
     if (!permissions.includes('admin:access'))
       throw new ForbiddenException('Permission denied');
@@ -248,11 +255,12 @@ export class AuthService {
     }
     return this.transaction(async (client) => {
       const current = (
-        await client.query('SELECT active FROM apex.staff WHERE id=$1', [
-          row.id,
-        ])
+        await client.query(
+          'SELECT active,password_hash,role FROM apex.staff WHERE id=$1',
+          [row.id],
+        )
       ).rows[0];
-      if (!current?.active)
+      if (!current?.active || current.password_hash !== row.password_hash)
         throw new UnauthorizedException('Invalid username or password');
       const previous = this.token(oldCookie);
       if (previous)
@@ -260,6 +268,13 @@ export class AuthService {
           'DELETE FROM apex.staff_sessions WHERE token_hash=$1',
           [digest(previous)],
         );
+      const challenge = await this.security.loginRequirement(
+        client,
+        row.id,
+        current.role,
+        current.password_hash,
+      );
+      if (challenge) return challenge;
       const session = await this.createSession(client, row.id);
       await this.audit(client, 'login.succeeded', row.id, row.id);
       return session;
@@ -278,6 +293,11 @@ export class AuthService {
     );
     // Return raw tokens only to the controller for the cookie and CSRF response.
     return { token, csrfToken, expiresAt: result.rows[0].expires_at as Date };
+  }
+  async completeMfa(token: string, code: string) {
+    return this.security.completeLogin(token, code, (c, id) =>
+      this.createSession(c, id),
+    );
   }
   async rotate(principal: Principal) {
     return this.transaction(async (client) => {

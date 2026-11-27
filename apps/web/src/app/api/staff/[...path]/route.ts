@@ -1,8 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { revalidateTag } from 'next/cache';
+import { boundedBody } from '@/lib/request-body';
 
 const allowed = {
   GET: [
+    /^admin\/security(?:\/privacy)?$/,
+    /^admin\/projects\/[a-f0-9-]{36}\/visualization$/,
     /^admin\/crm\/(?:summary|options|leads|activities|followups|appointments|reports|notifications)$/,
     /^admin\/crm\/leads\/[a-f0-9-]{36}$/,
     /^auth\/session$/,
@@ -10,6 +13,9 @@ const allowed = {
     /^admin\/projects(?:\/[a-f0-9-]{36}(?:\/units|\/progress\/[a-f0-9-]{36}\/history|\/media\/[a-f0-9-]{36}\/file)?)?$/,
   ],
   POST: [
+    /^auth\/(?:mfa\/(?:verify|setup|confirm)|recovery\/(?:request|complete))$/,
+    /^admin\/security\/(?:enroll|confirm|codes|password|email|privacy(?:\/(?:policy|holds)|\/[a-f0-9-]{36}\/(?:review|execute))?|assistance(?:\/[a-f0-9-]{36}\/review)?)$/,
+    /^admin\/projects\/[a-f0-9-]{36}\/(?:visualization|visual-floors|panoramas)$/,
     /^admin\/crm\/leads(?:\/bulk|\/[a-f0-9-]{36}\/(?:stage|assignment|activities|followups))?$/,
     /^admin\/crm\/appointments(?:\/[a-f0-9-]{36}\/(?:schedule|state))?$/,
     /^admin\/crm\/followups\/[a-f0-9-]{36}\/(?:state|reschedule)$/,
@@ -21,6 +27,7 @@ const allowed = {
     /^admin\/projects(?:\/[a-f0-9-]{36}\/(?:publication|assignments|buildings|units|units\/bulk|amenities|plans|media\/upload|progress))?$/,
   ],
   PATCH: [
+    /^admin\/projects\/[a-f0-9-]{36}\/(?:visual-floors|panoramas)\/[a-f0-9-]{36}$/,
     /^admin\/crm\/(?:settings|leads\/[a-f0-9-]{36}|loss-reasons\/[a-f0-9-]{36})$/,
     /^admin\/settings$/,
     /^admin\/staff\/[a-f0-9-]{36}$/,
@@ -55,10 +62,31 @@ async function forward(
     if (!request.headers.get('content-type')?.startsWith('application/json'))
       return NextResponse.json({ message: 'JSON required' }, { status: 415 });
   }
-  const body = request.method === 'GET' ? undefined : await request.text();
-  if (body && body.length > (path.endsWith('/media/upload') ? 8500000 : 35000))
+  const bodyLimit = path.endsWith('/media/upload')
+    ? 8500000
+    : path.endsWith('/visualization')
+      ? 120000
+      : 35000;
+  let body: string | undefined;
+  try {
+    body =
+      request.method === 'GET'
+        ? undefined
+        : await boundedBody(
+            request,
+            path.endsWith('/media/upload') ? bodyLimit : bodyLimit * 4,
+          );
+  } catch {
     return NextResponse.json({ message: 'Request too large' }, { status: 413 });
-  const cookie = ['apex_staff', '__Host-apex_staff']
+  }
+  if (body && body.length > bodyLimit)
+    return NextResponse.json({ message: 'Request too large' }, { status: 413 });
+  const cookie = [
+    'apex_staff',
+    '__Host-apex_staff',
+    'apex_challenge',
+    '__Host-apex_challenge',
+  ]
     .flatMap((name) => {
       const value = request.cookies.get(name)?.value;
       return value && /^[a-f0-9]{64}$/.test(value) ? [`${name}=${value}`] : [];

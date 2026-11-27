@@ -1,0 +1,1 @@
+CREATE INDEX "crm_task_lead_due" ON "apex"."crm_tasks" USING btree ("lead_id","status","due_at");

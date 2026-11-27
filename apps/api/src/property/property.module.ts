@@ -3,6 +3,7 @@ import {
   Controller,
   Delete,
   Get,
+  Header,
   Inject,
   Module,
   Param,
@@ -24,6 +25,13 @@ import {
 import { DatabaseModule } from '../database/database.module.js';
 import { PropertyService } from './property.service.js';
 import { ASSET_STORAGE, LocalAssetStorage } from './storage.js';
+import { ASSET_INSPECTOR, UnconfiguredAssetInspector } from './inspection.js';
+import {
+  PanoramaDto,
+  VisualizationDto,
+  VisualFloorDto,
+  VisualUnitsQuery,
+} from './visual.dto.js';
 import {
   AmenityDto,
   AssignmentDto,
@@ -59,6 +67,51 @@ export class PropertyController {
   constructor(
     @Inject(PropertyService) private readonly service: PropertyService,
   ) {}
+  @Get(':projectId/visualization') @Permission('property:read') visual(
+    @Req() r: StaffRequest,
+    @Param('projectId', ParseUUIDPipe) p: string,
+  ) {
+    return this.service.visualAdmin(r.principal, p);
+  }
+  @Post(':projectId/visualization') @Permission('property:write') saveVisual(
+    @Req() r: StaffRequest,
+    @Param('projectId', ParseUUIDPipe) p: string,
+    @Body() b: VisualizationDto,
+  ) {
+    return this.service.visualSave(r.principal, p, b);
+  }
+  @Post(':projectId/visual-floors') @Permission('property:write') addFloor(
+    @Req() r: StaffRequest,
+    @Param('projectId', ParseUUIDPipe) p: string,
+    @Body() b: VisualFloorDto,
+  ) {
+    return this.service.visualFloor(r.principal, p, null, b);
+  }
+  @Patch(':projectId/visual-floors/:id')
+  @Permission('property:write')
+  editFloor(
+    @Req() r: StaffRequest,
+    @Param('projectId', ParseUUIDPipe) p: string,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() b: VisualFloorDto,
+  ) {
+    return this.service.visualFloor(r.principal, p, id, b);
+  }
+  @Post(':projectId/panoramas') @Permission('property:write') addPanorama(
+    @Req() r: StaffRequest,
+    @Param('projectId', ParseUUIDPipe) p: string,
+    @Body() b: PanoramaDto,
+  ) {
+    return this.service.panorama(r.principal, p, null, b);
+  }
+  @Patch(':projectId/panoramas/:id') @Permission('property:write') editPanorama(
+    @Req() r: StaffRequest,
+    @Param('projectId', ParseUUIDPipe) p: string,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() b: PanoramaDto,
+  ) {
+    return this.service.panorama(r.principal, p, id, b);
+  }
   @Get() @Permission('property:read') list(
     @Req() r: StaffRequest,
     @Query() q: PropertyQuery,
@@ -226,6 +279,23 @@ export class PropertyController {
     return this.service.remove(r.principal, p, kind, id);
   }
 }
+@Controller('projects')
+export class PublicExplorerController {
+  constructor(
+    @Inject(PropertyService) private readonly service: PropertyService,
+  ) {}
+  @Get(':slug/explorer') @Header('Cache-Control', 'no-store') explorer(
+    @Param('slug') slug: string,
+  ) {
+    return this.service.explorer(slug);
+  }
+  @Get(':slug/explorer/units') @Header('Cache-Control', 'no-store') units(
+    @Param('slug') slug: string,
+    @Query() query: VisualUnitsQuery,
+  ) {
+    return this.service.explorerUnits(slug, query);
+  }
+}
 @Controller('admin/inventory')
 @UseGuards(StaffGuard)
 export class SalesInventoryController {
@@ -254,10 +324,12 @@ export class PublicMediaController {
     PropertyController,
     PublicMediaController,
     SalesInventoryController,
+    PublicExplorerController,
   ],
   providers: [
     PropertyService,
     { provide: ASSET_STORAGE, useClass: LocalAssetStorage },
+    { provide: ASSET_INSPECTOR, useClass: UnconfiguredAssetInspector },
   ],
 })
 export class PropertyModule {}

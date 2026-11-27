@@ -14,6 +14,140 @@ import {
 
 // A dedicated namespace avoids colliding with existing public tables.
 export const apexSchema = pgSchema('apex');
+// Security records augment existing identities; no credential or account backfill.
+export const staffSecurity = apexSchema.table('staff_security', {
+  staffId: uuid('staff_id')
+    .primaryKey()
+    .references(() => staff.id, { onDelete: 'cascade' }),
+  mfaSecret: text('mfa_secret'),
+  pendingSecret: text('pending_secret'),
+  pendingExpires: timestamp('pending_expires', { withTimezone: true }),
+  lastStep: integer('last_step'),
+  recoveryHashes: jsonb('recovery_hashes').notNull().default([]),
+  email: text('email'),
+  emailVerified: boolean('email_verified').notNull().default(false),
+  updatedAt: timestamp('updated_at', { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+});
+export const securityChallenges = apexSchema.table('security_challenges', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  staffId: uuid('staff_id')
+    .notNull()
+    .references(() => staff.id, { onDelete: 'cascade' }),
+  tokenHash: text('token_hash').notNull().unique(),
+  purpose: text('purpose').notNull(),
+  passwordVersion: text('password_version').notNull(),
+  expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+  consumedAt: timestamp('consumed_at', { withTimezone: true }),
+});
+export const recoveryTokens = apexSchema.table('recovery_tokens', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  staffId: uuid('staff_id')
+    .notNull()
+    .references(() => staff.id, { onDelete: 'cascade' }),
+  tokenHash: text('token_hash').notNull().unique(),
+  purpose: text('purpose').notNull(),
+  email: text('email'),
+  passwordVersion: text('password_version').notNull(),
+  expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+  consumedAt: timestamp('consumed_at', { withTimezone: true }),
+});
+export const securityMail = apexSchema.table('security_mail', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  staffId: uuid('staff_id')
+    .notNull()
+    .references(() => staff.id, { onDelete: 'cascade' }),
+  payload: text('payload').notNull(),
+  status: text('status').notNull(),
+  expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+});
+export const securityRequests = apexSchema.table(
+  'security_requests',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    kind: text('kind').notNull(),
+    targetStaffId: uuid('target_staff_id').references(() => staff.id),
+    requestedBy: uuid('requested_by')
+      .notNull()
+      .references(() => staff.id),
+    approvedBy: uuid('approved_by').references(() => staff.id),
+    verification: text('verification').notNull(),
+    reason: text('reason').notNull(),
+    status: text('status').notNull().default('REQUESTED'),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+  },
+  (t) => [
+    check(
+      'security_request_status',
+      sql`${t.status} in ('REQUESTED','REJECTED','COMPLETED')`,
+    ),
+    check(
+      'security_request_kind',
+      sql`${t.kind} in ('MFA_RESET','PASSWORD_RECOVERY')`,
+    ),
+  ],
+);
+export const privacyPolicy = apexSchema.table(
+  'privacy_policy',
+  {
+    key: text('key').primaryKey(),
+    retentionDays: integer('retention_days'),
+    reference: text('reference').notNull().default(''),
+    approvedBy: uuid('approved_by').references(() => staff.id),
+    approvedAt: timestamp('approved_at', { withTimezone: true }),
+    version: integer('version').notNull().default(1),
+  },
+  (t) => [
+    check(
+      'privacy_retention_days',
+      sql`${t.retentionDays} is null or ${t.retentionDays} between 1 and 36500`,
+    ),
+  ],
+);
+export const privacyRequests = apexSchema.table(
+  'privacy_requests',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    kind: text('kind').notNull(),
+    subjectEmail: text('subject_email').notNull(),
+    requestedBy: uuid('requested_by')
+      .notNull()
+      .references(() => staff.id),
+    approvedBy: uuid('approved_by').references(() => staff.id),
+    verification: text('verification').notNull(),
+    reason: text('reason').notNull(),
+    status: text('status').notNull().default('REQUESTED'),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    completedAt: timestamp('completed_at', { withTimezone: true }),
+  },
+  (t) => [
+    check('privacy_request_kind', sql`${t.kind} in ('EXPORT','ANONYMIZE')`),
+    check(
+      'privacy_request_status',
+      sql`${t.status} in ('REQUESTED','APPROVED','REJECTED','COMPLETED')`,
+    ),
+  ],
+);
+export const privacyHolds = apexSchema.table('privacy_holds', {
+  leadId: uuid('lead_id')
+    .primaryKey()
+    .references(() => submissions.id, { onDelete: 'cascade' }),
+  active: boolean('active').notNull(),
+  reason: text('reason').notNull(),
+  createdBy: uuid('created_by')
+    .notNull()
+    .references(() => staff.id),
+});
 export const companies = apexSchema.table(
   'companies',
   {
@@ -214,6 +348,7 @@ export const mediaAssets = apexSchema.table(
     alt: text('alt').notNull(),
     caption: text('caption').notNull().default(''),
     license: text('license').notNull(),
+    metadata: jsonb('metadata').notNull().default({}),
     position: integer('position').notNull().default(0),
     visible: boolean('visible').notNull().default(false),
     createdAt: timestamp('created_at', { withTimezone: true })
@@ -224,10 +359,56 @@ export const mediaAssets = apexSchema.table(
     index('asset_project').on(t.projectId),
     check(
       'asset_kind',
-      sql`${t.kind} in ('gallery','construction','floor-plan','brochure')`,
+      sql`${t.kind} in ('gallery','construction','floor-plan','brochure','model','panorama')`,
     ),
   ],
 );
+
+export const visualFloors = apexSchema.table(
+  'visual_floors',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    projectId: uuid('project_id')
+      .notNull()
+      .references(() => developments.id),
+    buildingId: uuid('building_id')
+      .notNull()
+      .references(() => buildings.id, { onDelete: 'cascade' }),
+    level: integer('level').notNull(),
+    label: text('label').notNull(),
+    planId: uuid('plan_id').references(() => floorPlans.id),
+    visible: boolean('visible').notNull().default(false),
+  },
+  (t) => [
+    uniqueIndex('visual_floor_level').on(t.buildingId, t.level),
+    check('visual_floor_range', sql`${t.level} between -20 and 300`),
+  ],
+);
+export const visualizations = apexSchema.table('visualizations', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  projectId: uuid('project_id')
+    .notNull()
+    .unique()
+    .references(() => developments.id),
+  modelAssetId: uuid('model_asset_id').references(() => mediaAssets.id),
+  mappings: jsonb('mappings').notNull().default([]),
+  description: text('description').notNull().default(''),
+  visible: boolean('visible').notNull().default(false),
+  version: integer('version').notNull().default(1),
+});
+export const panoramaScenes = apexSchema.table('panorama_scenes', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  projectId: uuid('project_id')
+    .notNull()
+    .references(() => developments.id),
+  assetId: uuid('asset_id')
+    .notNull()
+    .references(() => mediaAssets.id),
+  title: text('title').notNull(),
+  description: text('description').notNull().default(''),
+  position: integer('position').notNull().default(0),
+  visible: boolean('visible').notNull().default(false),
+});
 
 export const constructionUpdates = apexSchema.table(
   'construction_updates',
@@ -490,6 +671,7 @@ export const crmTasks = apexSchema.table(
   },
   (t) => [
     index('crm_task_owner_due').on(t.assignedStaffId, t.status, t.dueAt),
+    index('crm_task_lead_due').on(t.leadId, t.status, t.dueAt),
     check(
       'crm_task_status',
       sql`${t.status} in ('OPEN','COMPLETED','CANCELLED')`,
@@ -529,7 +711,7 @@ export const crmAppointments = apexSchema.table(
     ),
     check(
       'crm_visit_interval',
-      sql`(${t.startsAt} is null and ${t.endsAt} is null) or (${t.startsAt} is not null and ${t.endsAt}>${t.startsAt})`,
+      sql`(${t.startsAt} is null and ${t.endsAt} is null) or (${t.startsAt} is not null and ${t.endsAt} is not null and ${t.endsAt}>${t.startsAt})`,
     ),
     check(
       'crm_visit_scheduled_fields',

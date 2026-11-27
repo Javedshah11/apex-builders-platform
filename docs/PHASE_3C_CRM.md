@@ -14,14 +14,14 @@ pnpm dev
 
 If 3000/4000 are already serving APEX, use those running processes rather than starting duplicates. Sign in at `/admin/login`; first-time installations use the existing interactive `pnpm auth:bootstrap` command. Open **Sales & customer service** in the administration navigation. No staff accounts or CRM business records are seeded by this phase.
 
-| Route | Workflow |
-| --- | --- |
-| `/admin/crm` | Authorized database metrics, current stage distribution and stored internal notifications |
-| `/admin/crm/leads` | Contact/project/owner/stage/priority/date filters, sorting, pagination, table, Kanban board, bulk changes and manual inquiry capture |
-| `/admin/crm/leads/[id]` | Contact and requirements, ownership, stage, immutable original submission, interactions, follow-ups and linked visits |
-| `/admin/crm/appointments` | Requested visits, staff scheduling, confirmation, rescheduling, cancellation, completion/no-show, calendar and list |
-| `/admin/crm/activities` | Paginated interaction timeline and open/overdue/completed/cancelled task worklists |
-| `/admin/crm/reports` | Company reports, business timezone, retention foundation and loss-reason configuration; administrators only |
+| Route                     | Workflow                                                                                                                             |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `/admin/crm`              | Authorized database metrics, current stage distribution and stored internal notifications                                            |
+| `/admin/crm/leads`        | Contact/project/owner/stage/priority/date filters, sorting, pagination, table, Kanban board, bulk changes and manual inquiry capture |
+| `/admin/crm/leads/[id]`   | Contact and requirements, ownership, stage, immutable original submission, interactions, follow-ups and linked visits                |
+| `/admin/crm/appointments` | Requested visits, staff scheduling, confirmation, rescheduling, cancellation, completion/no-show, calendar and list                  |
+| `/admin/crm/activities`   | Paginated interaction timeline and open/overdue/completed/cancelled task worklists                                                   |
+| `/admin/crm/reports`      | Company reports, business timezone, retention foundation and loss-reason configuration; administrators only                          |
 
 The existing navy/gold/cream admin shell, typography and reusable record forms are retained. The pipeline uses native stage controls and confirmation dialogs with an accessible table alternative. Calendar/list alternatives, explicit labels, keyboard controls, restrained motion, contained table/board scrolling and loading/empty/error states support desktop, tablet and mobile.
 
@@ -39,11 +39,11 @@ An immutable `original_submission` JSON snapshot preserves the received values s
 
 All CRM APIs use the existing HTTP-only sessions, expiry/revocation, `StaffGuard`, declared permissions and CSRF/origin validation. The frontend is supplementary. Database permission grants remain bounded by the existing code policy.
 
-| Role | CRM access |
-| --- | --- |
-| SUPER_ADMIN / ADMIN | Company-wide read/write, lead assignment, appointments, reports and configuration |
-| SALES_AGENT | Create self-owned manual inquiries; read/update assigned leads; record interactions and follow-ups; manage assigned appointments and take their own unassigned requested visits |
-| PROJECT_MANAGER | Read customers/activities/tasks within current project assignments; review and manage visits in those projects; no lead edits, sales-stage changes, lead assignment, company reports or CRM configuration |
+| Role                | CRM access                                                                                                                                                                                                |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| SUPER_ADMIN / ADMIN | Company-wide read/write, lead assignment, appointments, reports and configuration                                                                                                                         |
+| SALES_AGENT         | Create self-owned manual inquiries; read/update assigned leads; record interactions and follow-ups; manage assigned appointments and take their own unassigned requested visits                           |
+| PROJECT_MANAGER     | Read customers/activities/tasks within current project assignments; review and manage visits in those projects; no lead edits, sales-stage changes, lead assignment, company reports or CRM configuration |
 
 Sales Agents cannot assign/reassign leads, change project/unit links on an existing lead, see another agent's lead timeline or read reports. A separately assigned visit permits access to that visit's limited contact/scheduling fields even if the lead later changes ownership; it does not grant the entire lead record or interaction history. Project Manager assignment is checked in SQL on each scoped request. Removing an assignment removes subsequent access. Lookup options expose only authorized project/unit metadata and appropriate staff choices.
 
@@ -53,15 +53,15 @@ Reassigning a lead transfers open follow-up tasks and replaces their pending not
 
 ## Lead workflow
 
-| Current stage | Allowed next stages |
-| --- | --- |
-| NEW | CONTACTED, LOST |
-| CONTACTED | QUALIFIED, LOST |
-| QUALIFIED | VISIT_SCHEDULED, NEGOTIATION, LOST |
-| VISIT_SCHEDULED | QUALIFIED, NEGOTIATION, LOST |
-| NEGOTIATION | QUALIFIED, WON, LOST |
-| WON | Terminal CRM outcome |
-| LOST | CONTACTED, with a reopening explanation |
+| Current stage   | Allowed next stages                     |
+| --------------- | --------------------------------------- |
+| NEW             | CONTACTED, LOST                         |
+| CONTACTED       | QUALIFIED, LOST                         |
+| QUALIFIED       | VISIT_SCHEDULED, NEGOTIATION, LOST      |
+| VISIT_SCHEDULED | QUALIFIED, NEGOTIATION, LOST            |
+| NEGOTIATION     | QUALIFIED, WON, LOST                    |
+| WON             | Terminal CRM outcome                    |
+| LOST            | CONTACTED, with a reopening explanation |
 
 Reapplying a current stage is accepted with version checking. LOST requires an active configured loss reason. Reasons may be renamed or disabled; historical records retain the reason reference. Priorities are LOW, NORMAL, HIGH and URGENT. Visits do not automatically qualify a lead or advance its stage. WON records an operational CRM outcome only; it does not establish a payment, financial transaction, verified sale, commission or property transfer.
 
@@ -97,22 +97,22 @@ The dashboard reads available notices on load/refresh. There is no push channel 
 
 Paths below are relative to `/api/admin/crm`. Protected writes require the existing Origin and CSRF header. DTOs reject unknown fields and bound lengths, UUIDs, statuses, versions and date offsets. Record writes return current identifiers/versions. Lists return items, total, page and limit (maximum 100).
 
-| Method | Path | Purpose |
-| --- | --- | --- |
-| GET | `/summary`, `/options` | Scoped dashboard and authorized selectors/workflow metadata |
-| GET / POST | `/leads` | Query / consent-backed manual inquiry capture with request key |
-| GET / PATCH | `/leads/:id` | Authorized detail bundle / mutable CRM contact and requirements |
-| POST | `/leads/:id/stage`, `/leads/:id/assignment` | Versioned stage / privileged ownership change |
-| POST | `/leads/bulk` | Atomic stage/priority changes for 1–100 distinct versioned leads |
-| POST | `/leads/:id/activities`, `/leads/:id/followups` | Interaction / future follow-up |
-| GET | `/activities`, `/followups` | Scoped, filtered, paginated timelines/worklists |
-| POST | `/followups/:id/state`, `/followups/:id/reschedule` | Close / reschedule open task with version checking |
-| GET / POST | `/appointments` | Authorized visit list / request linked visit |
-| POST | `/appointments/:id/schedule`, `/appointments/:id/state` | Validated booking / explicit lifecycle transition |
-| GET | `/reports` | Administrator-only aggregates and trends |
-| PATCH | `/settings` | Versioned IANA timezone and retention foundation |
-| POST / PATCH | `/loss-reasons[/:id]` | Add / configure reasons without deleting historical references |
-| GET / POST | `/notifications`, `/notifications/:id/read` | Recipient-visible application events / acknowledge |
+| Method       | Path                                                    | Purpose                                                          |
+| ------------ | ------------------------------------------------------- | ---------------------------------------------------------------- |
+| GET          | `/summary`, `/options`                                  | Scoped dashboard and authorized selectors/workflow metadata      |
+| GET / POST   | `/leads`                                                | Query / consent-backed manual inquiry capture with request key   |
+| GET / PATCH  | `/leads/:id`                                            | Authorized detail bundle / mutable CRM contact and requirements  |
+| POST         | `/leads/:id/stage`, `/leads/:id/assignment`             | Versioned stage / privileged ownership change                    |
+| POST         | `/leads/bulk`                                           | Atomic stage/priority changes for 1–100 distinct versioned leads |
+| POST         | `/leads/:id/activities`, `/leads/:id/followups`         | Interaction / future follow-up                                   |
+| GET          | `/activities`, `/followups`                             | Scoped, filtered, paginated timelines/worklists                  |
+| POST         | `/followups/:id/state`, `/followups/:id/reschedule`     | Close / reschedule open task with version checking               |
+| GET / POST   | `/appointments`                                         | Authorized visit list / request linked visit                     |
+| POST         | `/appointments/:id/schedule`, `/appointments/:id/state` | Validated booking / explicit lifecycle transition                |
+| GET          | `/reports`                                              | Administrator-only aggregates and trends                         |
+| PATCH        | `/settings`                                             | Versioned IANA timezone and retention foundation                 |
+| POST / PATCH | `/loss-reasons[/:id]`                                   | Add / configure reasons without deleting historical references   |
+| GET / POST   | `/notifications`, `/notifications/:id/read`             | Recipient-visible application events / acknowledge               |
 
 Filters include search, project, assigned staff, unassigned, stage, priority, date range and whitelisted sorting. Appointments/task states have separate filters. The frontend allowlists every CRM path/method and uses no-store responses. No public read API exposes CRM contacts or notes.
 
@@ -130,11 +130,38 @@ Design references reviewed: [OWASP authorization guidance](https://cheatsheetser
 
 - `0005_far_sleeper.sql`: extends existing submissions as leads; adds `crm_activities`, `crm_appointments`, `crm_tasks`, `crm_notifications`, `crm_settings` and `crm_loss_reasons`, constraints/indexes/foreign keys, grants, historical receipt/visit backfill and transactional capture trigger. Only configuration taxonomy/defaults are seeded.
 - `0006_loving_blonde_phantom.sql`: immutable original submission snapshots, historical backfill, capture and update-protection triggers. No inquiry identifiers or original data are replaced.
-- Corresponding Drizzle snapshots and journal entries are included. The five earlier migration files are unchanged. `db:status` verifies seven applied hashes; migration generation/checking uses the existing infrastructure.
+- `0007_certain_lyja.sql`: tightens the appointment interval constraint so partially supplied start/end pairs are rejected even for unscheduled requests.
+- `0008_wet_leopardon.sql`: indexes lead/status/due-time lookups used by next-follow-up summaries and task history.
+- Corresponding Drizzle snapshots and journal entries are included. The five earlier migration files are unchanged. `db:status` verifies nine applied hashes; migration generation/checking uses the existing infrastructure.
 
 ## Verification and changed files
 
-Actual final results are recorded here after verification. Test fixtures use unique contacts/staff IDs/request keys and remove only their own customer rows and dependent CRM records. The migrations, project data, real contacts and staff configuration are never reset.
+Final verification completed on 2026-11-26. Test fixtures use unique contacts/staff IDs/request keys and remove only their own customer rows and dependent CRM records. The migrations, project data, real contacts and staff configuration are never reset.
+
+| Check                                        | Actual result                                                                 |
+| -------------------------------------------- | ----------------------------------------------------------------------------- |
+| `pnpm test`                                  | 32 unit tests, 4 endpoint tests and 1 workflow test passed                    |
+| `pnpm test:integration`                      | 5 PostgreSQL/Redis/BullMQ integration tests passed                            |
+| `pnpm test:phase2`                           | 2 live public portfolio/submission suites passed                              |
+| `pnpm test:admin`                            | 2 bootstrap/authentication/staff-security suites passed                       |
+| `pnpm test:property`                         | Full property, media, inventory and publication suite passed                  |
+| `pnpm test:crm`                              | 3 business-time/DST tests and 1 comprehensive actual-HTTP CRM suite passed    |
+| Playwright with installed Chrome             | 21 passed in 2.3 minutes across desktop 1440px, tablet 820px and mobile 390px |
+| API and frontend production builds           | Passed                                                                        |
+| Migration graph and applied hashes           | Passed; 9 applied migrations match local hashes                               |
+| TypeScript, lint and formatting              | Passed                                                                        |
+| Frozen dependency install / production audit | Passed; no known production dependency vulnerabilities found                  |
+| `pnpm check`                                 | Passed; authenticated PostgreSQL, Redis PONG, API readiness and frontend HTTP |
+
+Final cleanup verification found four existing demonstration projects and zero staff, customer, task, appointment or notification rows remaining from the test fixtures.
+
+This is **72 automated tests/suites** in total. The CRM API suite verifies receipt continuity and retry handling, original snapshot immutability, search, explicit qualification/loss/won transitions, ownership and project scoping, mass-assignment rejection, task rescheduling/closure, stale versions, atomic bulk rollback, competing appointment bookings, confirmation/rescheduling/completion/cancellation, report accuracy and non-sensitive audit metadata. It also confirms the database rejects incomplete appointment intervals. Time tests cover device-independent business timezone conversion and missing/ambiguous daylight-saving times.
+
+The CRM browser workflow captures an existing public inquiry, assigns it, moves its stage, records a call note, schedules/reschedules/completes a follow-up, requests and schedules a visit, explicitly confirms/cancels it, checks the calendar and actual report counts, and signs in as two different agents to verify data boundaries. Contact-search strings are checked for absence from request URLs. Existing staff, property and public website workflows pass on all three viewports.
+
+Earlier runs exposed test selectors interacting with retained hidden Next.js route content; selectors now wait for the active page heading. A password-hashing test exceeded its short deadline during concurrent builds, then the complete test run passed without concurrent build load. No password cost or security behavior was weakened to accommodate tests.
+
+The HTML browser report is `.local/browser-report/index.html`. Each CRM viewport directory under `.local/browser-results/` contains `crm-pipeline.png` and `crm-calendar.png`. These screenshots use test fixtures, which are removed after the run. No production customer screenshot or external analytics capture is required for verification.
 
 API: new `src/crm/{crm.module.ts,crm.service.ts,crm.dto.ts,crm.rules.ts,crm.rules.spec.ts}`; schema, root module, bounded role policy/tests and public inquiry phone/provenance/error handling. Web: new CRM routes and `components/admin/crm-*` views/types/shared hooks; `lib/crm-time.ts`; existing form, admin authentication transitions, navigation, CSS, staff proxy and public inquiry form extensions. Workflows: `scripts/crm.test.mjs`, `scripts/crm-time.test.mjs`, `apps/web/tests/crm.spec.ts`, root `test:crm`, README and this guide. No dependency was added for Phase 3C.
 

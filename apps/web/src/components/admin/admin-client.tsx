@@ -32,60 +32,7 @@ async function mutate(path: string, method: string, body: unknown) {
   const session = await request('auth/session');
   return request(path, method, body, session.csrfToken);
 }
-export function LoginForm() {
-  const [busy, setBusy] = useState(false),
-    [error, setError] = useState('');
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setBusy(true);
-    setError('');
-    const data = new FormData(event.currentTarget);
-    try {
-      await request('auth/login', 'POST', {
-        username: String(data.get('username')),
-        password: String(data.get('password')),
-      });
-      // A full document transition clears retained customer views from another identity.
-      window.location.replace(new URL('/admin', window.location.origin).href);
-    } catch (error) {
-      setError(error instanceof Error ? error.message : 'Sign in failed');
-    } finally {
-      setBusy(false);
-    }
-  }
-  return (
-    <form method="post" className="admin-form" onSubmit={submit}>
-      <label>
-        Username
-        <input
-          name="username"
-          autoComplete="username"
-          required
-          minLength={3}
-          maxLength={64}
-        />
-      </label>
-      <label>
-        Password
-        <input
-          name="password"
-          type="password"
-          autoComplete="current-password"
-          required
-          maxLength={200}
-        />
-      </label>
-      <button className="button button-navy" disabled={busy}>
-        {busy ? 'Signing in…' : 'Sign in securely'}
-      </button>
-      {error && <p role="alert">{error}</p>}
-      <p className="admin-muted">
-        Access is restricted to authorized staff. Initial access is created
-        through the local bootstrap command.
-      </p>
-    </form>
-  );
-}
+export { SecureLoginForm as LoginForm } from './secure-login';
 export function SessionActions() {
   const router = useRouter();
   const [busy, setBusy] = useState(false),

@@ -358,7 +358,12 @@ export default async function Home() {
             sale. No real pricing, availability or returns are represented.
           </p>
         </div>
-        <InquiryForm projectNames={projects.map((project) => project.name)} />
+        <InquiryForm
+          projectNames={projects.map((project) => project.name)}
+          projectSlugs={Object.fromEntries(
+            projects.map((p) => [p.name, p.slug]),
+          )}
+        />
       </section>
 
       <section id="contact" className="contact-section">

@@ -270,6 +270,9 @@ export default async function ProjectPage({
         </div>
         <InquiryForm
           projectNames={projects.map((item) => item.name)}
+          projectSlugs={Object.fromEntries(
+            projects.map((p) => [p.name, p.slug]),
+          )}
           selectedProject={project.name}
         />
       </section>

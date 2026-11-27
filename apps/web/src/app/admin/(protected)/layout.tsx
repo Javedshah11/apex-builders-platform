@@ -12,6 +12,7 @@ async function ProtectedShell({ children }: { children: React.ReactNode }) {
         <span className="small-label">ADMINISTRATION</span>
         <nav aria-label="Administration">
           <Link href="/admin">Workspace</Link>
+          <Link href="/admin/security">My account & MFA</Link>
           {session.permissions.includes('crm:read') && (
             <Link href="/admin/crm">Sales & customer service</Link>
           )}

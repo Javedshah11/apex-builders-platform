@@ -173,7 +173,9 @@ test('category routes, units and persisted visit request', async ({ page }) => {
   await page.goto('/projects/apex-heights-residences');
   const units = page.locator('#units');
   await expect(units.getByRole('article')).toHaveCount(3);
-  await units.getByRole('combobox').selectOption('2-bedroom apartment');
+  await units
+    .getByRole('combobox', { name: 'Property type', exact: true })
+    .selectOption('2-bedroom apartment');
   await expect(units.getByRole('article')).toHaveCount(1);
   await expect(units).toContainText('Price on request.');
   const form = page.locator('#project-inquiry');
